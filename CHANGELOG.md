@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **docs:** decisões da avaliação das referências no ADR-001 (closes #67)
+- **fix:** cone tomba ao tropeçar, penalidade uma única vez (closes #66)
 - **fix:** chute no topo da escalada sai na direção do comando (closes #60)
 - **fix:** começo da escalada com a bola sem quique nem rebate (closes #59)
 - **fix:** contato estável na subida de rampa, sem tremida (closes #58)

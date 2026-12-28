@@ -348,8 +348,12 @@ impl World {
                 cone.knocked = true;
                 self.events.push(Event::ConeKnocked);
             } else if player_hit && !ball_hit {
-                // Tropeca e freia, mas o cone fica de pe.
+                // Tropeco (modelo Canabalt, decisao dela de 2026-12-28):
+                // freia uma unica vez e o cone tomba — penalidade nao
+                // pode ser permanente nem reaplicar a cada tick.
                 self.player.vel = self.player.vel * 0.35;
+                cone.knocked = true;
+                self.events.push(Event::ConeKnocked);
             }
         }
         // Zagueiro de papelao patrulha; encostar tira coracao, bola desmonta.
