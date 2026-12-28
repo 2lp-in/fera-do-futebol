@@ -136,3 +136,58 @@ apontava — *ground snapping* em descida e projeção da gravidade
 na tangente do terreno — já estão resolvidos no `fera-core`
 (snap ao chão e gravidade tangencial, com testes de regressão em
 timing humano).
+
+## Decisões da avaliação das referências (2026-12-28)
+
+Avaliação verificada nas fontes (relatório completo em bancada:
+`review/refs-avaliacao-2026-12-28.md`), com o destino de cada
+item decidido por Lumen. Registro:
+
+**Aceito e incluído agora**
+
+- **Modelo de tropeço do Canabalt**: tropeçar custa velocidade
+  uma única vez e o item sai do caminho. Aplicado no cone
+  (ticket #66): tropeço correndo tomba o cone junto do freio
+  único de ×0,35 — a constante à qual já tínhamos chegado por
+  playtest; o Canabalt perde ~30% no tropeço, convergência
+  independente. Antes, o cone ficava de pé e o freio reaplicava
+  a cada tick no raio de contato (micro-tropeços contínuos).
+
+**Aceito para calibrar (próxima frente de sensação)**
+
+- **Fator de rampa desacoplado da gravidade** (modelo
+  Sonic/Open Surge): hoje `ground_move` projeta a gravidade do
+  pulo (1800) na tangente; um fator de rampa nomeado próprio
+  permitiria calibrar o embalo em descida sem tocar no pulo.
+- **Aceleração em faixas decrescentes** (Canabalt): hoje a
+  aceleração de corrida é constante até `V_BASE` com corte seco.
+
+**Aceito para as fases com curvas (quando elas entrarem)**
+
+- **Normal suavizada entre segmentos** (Open Surge mede ângulo
+  por sensores): a nossa normal anda em degraus por vértice; a
+  preservação de módulo em vértice côncavo é remendo disso.
+- **Adesão por velocidade** (sticky do modelo Sonic): a
+  histerese de contato do ticket #58 é a semente.
+- **Duas sondas de chão** nos cantos (padrão que o DDNet também
+  usa, mesmo sobre grade de tiles).
+
+**Aproveitado como método**
+
+- **Pulo parametrizado por altura/tempo** (ROTA): registrar os
+  equivalentes dos nossos números (680/1800 ≈ 128 px de altura,
+  ápice ≈ 0,38 s) na calibração, em vez de constantes nuas.
+
+**Descartado, com motivo**
+
+- Código literal de qualquer referência: estuda-se o modelo,
+  reimplementa-se no core (licenças e arquiteturas distintas).
+- Máscara de colisão por pixel e bricks do Open Surge: nosso
+  terreno é polilinha analítica, estritamente melhor aqui.
+- Tiles e gancho do DDNet: outro jogo; só o padrão das sondas
+  foi aproveitado.
+- Gravidade em giros de 90° do ROTA: nosso `ground_normal`
+  contínuo já é a generalização melhor.
+- Pipeline Inkscape→sprite do ROTA: nossa arte é procedural no
+  shell.
+- Bevy/Tnua/Rapier da coletânea: já rejeitado neste ADR.
