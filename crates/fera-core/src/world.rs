@@ -601,11 +601,7 @@ impl World {
                     // Pe de parede com o Pedro vindo atras (sabatina
                     // 2026-12-28): o quique morre na base em vez de
                     // devolver a bola longe, pra escalada comecar.
-                    let player = self.player;
-                    let approaching = normal.x.abs() > 0.7
-                        && (self.ball.pos - player.pos).length() < 280.0
-                        && (self.ball.pos.x - player.pos.x) * player.facing > 0.0
-                        && player.vel.x * player.facing > -60.0;
+                    let approaching = ball_wall_damped(self.player, self.ball.pos, normal);
                     let restitution = if approaching {
                         BALL_RESTITUTION * 0.25
                     } else {
@@ -922,14 +918,7 @@ impl World {
     /// Ha uma parede (segmento quase vertical) a menos de `dist` px
     /// na direcao do facing, na altura do corpo?
     fn wall_within(&self, from: Vec2, facing: f32, dist: f32) -> bool {
-        self.level.segments.iter().any(|seg| {
-            if seg.tangent().y.abs() < 0.7 {
-                return false;
-            }
-            let closest = seg.closest_point(from);
-            let dx = (closest.x - from.x) * facing;
-            dx > 0.0 && dx < dist && (closest.y - from.y).abs() < 120.0
-        })
+        wall_within_segments(&self.level.segments, from, facing, dist)
     }
 
     /// Sonda curta da histerese de contato: ha chao a poucos pixels
@@ -1018,4 +1007,95 @@ fn closest_points_between_segments(p1: Vec2, q1: Vec2, p2: Vec2, q2: Vec2) -> (V
         }
     }
     (p1 + d1 * s, p2 + d2 * t)
+}
+
+/// Predicado puro de `wall_within`, separado para teste de fronteira.
+fn wall_within_segments(segments: &[Segment], from: Vec2, facing: f32, dist: f32) -> bool {
+    segments.iter().any(|seg| {
+        if seg.tangent().y.abs() < 0.7 {
+            return false;
+        }
+        let closest = seg.closest_point(from);
+        let dx = (closest.x - from.x) * facing;
+        dx > 0.0 && dx < dist && (closest.y - from.y).abs() < 120.0
+    })
+}
+
+/// A bola bateu numa parede com o Pedro logo atras dela, vindo na
+/// direcao da parede? Entao o quique e amortecido (pe de parede).
+fn ball_wall_damped(player: Player, ball_pos: Vec2, normal: Vec2) -> bool {
+    normal.x.abs() > 0.7
+        && (ball_pos - player.pos).length() < 280.0
+        && (ball_pos.x - player.pos.x) * player.facing > 0.0
+        && player.vel.x * player.facing > -60.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ball_wall_damped, wall_within_segments};
+    use crate::{Player, Segment, Surface, Vec2};
+
+    fn wall_seg(x: f32) -> Segment {
+        Segment {
+            a: Vec2::new(x, 600.0),
+            b: Vec2::new(x, 220.0),
+            surface: Surface::Ground,
+        }
+    }
+
+    #[test]
+    fn parede_a_frente_dentro_e_fora_da_distancia() {
+        let segs = [wall_seg(600.0)];
+        let from = Vec2::new(470.0, 600.0);
+        assert!(wall_within_segments(&segs, from, 1.0, 150.0));
+        assert!(!wall_within_segments(&segs, from, 1.0, 120.0));
+        // Atras do facing nao conta.
+        assert!(!wall_within_segments(&segs, from, -1.0, 150.0));
+        // Segmento de chao nao e parede.
+        let flat = [Segment {
+            a: Vec2::new(0.0, 600.0),
+            b: Vec2::new(600.0, 600.0),
+            surface: Surface::Ground,
+        }];
+        assert!(!wall_within_segments(&flat, from, 1.0, 150.0));
+        // Parede longe na vertical nao conta.
+        let high = [Segment {
+            a: Vec2::new(600.0, 100.0),
+            b: Vec2::new(600.0, 40.0),
+            surface: Surface::Ground,
+        }];
+        assert!(!wall_within_segments(&high, from, 1.0, 150.0));
+    }
+
+    fn player_at(x: f32, vel_x: f32) -> Player {
+        let mut p = Player::new(Vec2::new(x, 600.0));
+        p.vel = Vec2::new(vel_x, 0.0);
+        p.facing = 1.0;
+        p
+    }
+
+    #[test]
+    fn quique_amortecido_so_com_pedro_atras_vindo() {
+        let ball = Vec2::new(588.0, 588.0);
+        let normal = Vec2::new(-1.0, 0.0);
+        // Pedro perto, atras da bola, parado ou vindo: amortece.
+        assert!(ball_wall_damped(player_at(500.0, 0.0), ball, normal));
+        assert!(ball_wall_damped(player_at(500.0, 300.0), ball, normal));
+        // Recuando rapido: nao amortece.
+        assert!(!ball_wall_damped(player_at(500.0, -200.0), ball, normal));
+        // Longe demais: nao amortece.
+        assert!(!ball_wall_damped(player_at(100.0, 300.0), ball, normal));
+        // Bola atras dele: nao amortece.
+        assert!(!ball_wall_damped(
+            player_at(500.0, 300.0),
+            Vec2::new(400.0, 588.0),
+            normal
+        ));
+        // Chao (normal vertical) nao e parede: nao amortece.
+        assert!(!ball_wall_damped(
+            player_at(500.0, 300.0),
+            ball,
+            Vec2::new(0.0, -1.0)
+        ));
+    }
 }

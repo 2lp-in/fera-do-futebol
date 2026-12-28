@@ -440,3 +440,23 @@ fn pular_perto_da_parede_nao_rebate_bola() {
         world.ball().pos.x
     );
 }
+
+#[test]
+fn chapeu_so_dispara_longe_da_parede() {
+    // Fronteira do wall_within no chapeu: parede a 140 px suprime o
+    // chapeu; a 200 px, ele dispara e a bola sobe junto.
+    for (spawn_x, expect_lift) in [(460, false), (400, true)] {
+        let text = format!(
+            "spawn {spawn_x} 600\nsegment -400 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n"
+        );
+        let level = Level::parse(&text).expect("fase valida");
+        let mut world = World::new(level);
+        world.step(IntentState {
+            jump_pressed: true,
+            jump_held: true,
+            ..Default::default()
+        });
+        let lifted = world.ball().vel.y < -300.0;
+        assert_eq!(lifted, expect_lift, "spawn_x={spawn_x}");
+    }
+}

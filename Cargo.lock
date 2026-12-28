@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "fera-app"
-version = "0.1.0-dev.150+20261228.1df38cb"
+version = "0.1.0-dev.151+20261228.b0d775e"
 dependencies = [
  "fera-core",
  "gamepads",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "fera-core"
-version = "0.1.0-dev.150+20261228.1df38cb"
+version = "0.1.0-dev.151+20261228.b0d775e"
 
 [[package]]
 name = "flate2"
