@@ -412,7 +412,13 @@ impl World {
         }
         let feet = player.pos;
         let near = (self.ball.pos - feet).length() < 96.0;
-        if near && self.events.contains(&Event::Jumped) {
+        // Perto de parede, o chapeu automatico rebate a bola nela e ela
+        // volta (sabatina 2026-12-28): automacao cede ao controle, e
+        // quem leva a bola e o chute de escalada.
+        if near
+            && self.events.contains(&Event::Jumped)
+            && !self.wall_within(feet, player.facing, 150.0)
+        {
             self.ball.vel = Vec2::new(player.vel.x + player.facing * 130.0, -650.0);
             self.ball.state = BallState::Free;
             self.header_cooldown_ticks = 36;
@@ -592,8 +598,21 @@ impl World {
                 let vn = self.ball.vel.dot(normal);
                 if vn < 0.0 {
                     let tangent = self.ball.vel - normal * vn;
+                    // Pe de parede com o Pedro vindo atras (sabatina
+                    // 2026-12-28): o quique morre na base em vez de
+                    // devolver a bola longe, pra escalada comecar.
+                    let player = self.player;
+                    let approaching = normal.x.abs() > 0.7
+                        && (self.ball.pos - player.pos).length() < 280.0
+                        && (self.ball.pos.x - player.pos.x) * player.facing > 0.0
+                        && player.vel.x * player.facing > -60.0;
+                    let restitution = if approaching {
+                        BALL_RESTITUTION * 0.25
+                    } else {
+                        BALL_RESTITUTION
+                    };
                     let bounce = if vn.abs() > 90.0 {
-                        -vn * BALL_RESTITUTION
+                        -vn * restitution
                     } else {
                         0.0
                     };
@@ -898,6 +917,19 @@ impl World {
             return None;
         }
         Some((normal, PLAYER_RADIUS - dist))
+    }
+
+    /// Ha uma parede (segmento quase vertical) a menos de `dist` px
+    /// na direcao do facing, na altura do corpo?
+    fn wall_within(&self, from: Vec2, facing: f32, dist: f32) -> bool {
+        self.level.segments.iter().any(|seg| {
+            if seg.tangent().y.abs() < 0.7 {
+                return false;
+            }
+            let closest = seg.closest_point(from);
+            let dx = (closest.x - from.x) * facing;
+            dx > 0.0 && dx < dist && (closest.y - from.y).abs() < 120.0
+        })
     }
 
     /// Sonda curta da histerese de contato: ha chao a poucos pixels
