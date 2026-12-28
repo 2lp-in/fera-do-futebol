@@ -98,3 +98,41 @@ mecânica: aceleração e desaceleração graduais com derrapagem,
 momento conservado em curvas e descidas, carrinho que acelera na
 rampa, escalada de parede segurando o pulo e animação que lê a
 física (inclinação na rampa, squash/stretch, rastro de velocidade).
+
+## Referências open source de estudo (2026-12-28)
+
+Material de estudo para agregar valor, **sem mudar a linha de
+desenvolvimento** deste ADR (núcleo próprio determinístico + shell
+macroquad). Nenhum clone aberto junta as duas marcas do Fancy
+Pants — estética de rabisco de caderno e física de momento em
+curvas —, mas projetos abertos resolvem metades da fórmula:
+
+- **Open Surge** (C/Allegro, GPLv3, opensurge2d.org): a referência
+  forte. Física 360° completa — rampas, loops, aceleração por
+  gravidade em declive. Serve para estudar o *modelo* de colisão
+  em superfícies curvas e a conversão de inclinação em velocidade,
+  candidato a inspirar as fases com curvas de verdade no nosso
+  core. Estuda-se o modelo, não se importa o código em C.
+- **Canabalt (`canabalt-hf`)** (HaxeFlixel): mesma era Flash;
+  útil para calibrar arco de salto, aceleração e resposta de
+  controles. É runner automático, sem exploração nem rampas —
+  ganho marginal.
+- **Teeworlds / DDNet** (C++): inércia, gancho e controle aéreo
+  em parkour; outro jogo, pouco transferível para rampa e curva.
+- **ROTA** (Godot/GDScript): plataforma de arte vetorial limpa
+  com rotação/gravidade; ritmo de quebra-cabeça. Nosso rabisco de
+  caderno já é procedural no shell — referência apenas estética.
+- **Emulação/preservação**: repositórios que rodam o Fancy Pants
+  original via Ruffle ou recompilação exigem os arquivos
+  proprietários do jogo; servem para preservação e execução, não
+  como base de código.
+
+Nota sobre a fonte desta lista: a coletânea original sugeria
+aplicar as referências sobre Bevy (`bevy-tnua` + Avian/Rapier).
+Isso **não se aplica** a este projeto: Bevy + física de terceiros
+foi avaliado e rejeitado neste ADR (três autoridades físicas em
+conflito e lockstep de versões). Os dois gargalos que a coletânea
+apontava — *ground snapping* em descida e projeção da gravidade
+na tangente do terreno — já estão resolvidos no `fera-core`
+(snap ao chão e gravidade tangencial, com testes de regressão em
+timing humano).
