@@ -428,6 +428,7 @@ impl World {
         // driblando com a sola.
         let climbing = self.wall_normal.is_some() && player.vel.y < -180.0;
         if (self.ball.pos - feet).length() < 150.0
+            && self.ball.state != BallState::Kicked
             && (climbing || self.events.contains(&Event::WallJumped))
         {
             self.ball.vel = Vec2::new(player.facing * 40.0, -840.0);
@@ -485,8 +486,19 @@ impl World {
         if self.kick_charging && intent.kick_held {
             self.kick_charge_ticks = (self.kick_charge_ticks + 1).min(72);
         }
+        // Na escalada, o chute explicito alcanca a bola na janela da
+        // assistencia (150 px), nao so na de conducao (96 px): no topo
+        // da parede a bola sobe colada e ficava fora do chute, e quem
+        // vencia era o automatico (sabatina 2026-12-28).
+        let near_wall_air = !player.grounded && self.wall_within(feet, player.facing, 170.0);
+        let kick_range = if climbing || near_wall_air || self.events.contains(&Event::WallJumped) {
+            150.0
+        } else {
+            96.0
+        };
+        let kick_near = (self.ball.pos - feet).length() < kick_range;
         let release = self.kick_charging && !intent.kick_held;
-        let instant = near
+        let instant = kick_near
             && intent.kick_pressed
             && !intent.kick_held
             && !self.events.contains(&Event::BallPulled)
@@ -495,10 +507,28 @@ impl World {
             let charge = if release { self.kick_charge() } else { 0.0 };
             self.kick_charging = false;
             self.kick_charge_ticks = 0;
-            if near {
-                let volley = if player.grounded { 0.0 } else { -260.0 };
-                let speed = KICK_SPEED + charge * 600.0;
-                self.ball.vel = Vec2::new(player.facing * speed, intent.aim_y * 460.0 + volley);
+            if kick_near || (release && near) {
+                // Bola colada na parede que ele escala: chutar reto e
+                // jogar a bola na parede (ela volta). O chute do topo
+                // vai por cima do canto, para o plato (sabatina
+                // 2026-12-28).
+                if self.wall_within(self.ball.pos, player.facing, 26.0) {
+                    // Lobo por cima do canto: sobe bastante e avanca o
+                    // suficiente para limpar o canto e pousar no plato.
+                    self.ball.vel = Vec2::new(player.facing * 300.0, -860.0);
+                } else {
+                    // Com direcao segurada, o voleio sai rasante para a
+                    // frente; sem direcao, sobe como antes.
+                    let volley = if player.grounded {
+                        0.0
+                    } else if intent.move_x.abs() > 0.3 {
+                        -60.0
+                    } else {
+                        -260.0
+                    };
+                    let speed = KICK_SPEED + charge * 600.0;
+                    self.ball.vel = Vec2::new(player.facing * speed, intent.aim_y * 460.0 + volley);
+                }
                 self.ball.state = BallState::Kicked;
                 self.ball.kick_ticks_left = KICK_TICKS;
                 self.events.push(Event::Kicked);
@@ -602,6 +632,16 @@ impl World {
                     // 2026-12-28): o quique morre na base em vez de
                     // devolver a bola longe, pra escalada comecar.
                     let approaching = ball_wall_damped(self.player, self.ball.pos, normal);
+                    // Recem-chutada colada na parede (o chute do topo):
+                    // a bola comeca dentro do raio de colisao e a
+                    // resposta normal a jogaria de volta ou zeraria o
+                    // avanco. Na janela curta pos-chute, a parede nao
+                    // responde na velocidade: a bola penetra poucos
+                    // pixels, sobe e sai por cima do canto com o chute
+                    // intacto.
+                    let just_kicked = self.ball.state == BallState::Kicked
+                        && self.ball.kick_ticks_left > KICK_TICKS - 12
+                        && normal.x.abs() > 0.7;
                     let restitution = if approaching {
                         BALL_RESTITUTION * 0.25
                     } else {
@@ -629,8 +669,10 @@ impl World {
                     } else {
                         tangent
                     };
-                    self.ball.vel = tangent + normal * bounce;
-                    if self.ball.state == BallState::Kicked && normal.y > -0.5 {
+                    if !just_kicked {
+                        self.ball.vel = tangent + normal * bounce;
+                    }
+                    if self.ball.state == BallState::Kicked && normal.y > -0.5 && !just_kicked {
                         self.ball.state = BallState::Free;
                     }
                 }

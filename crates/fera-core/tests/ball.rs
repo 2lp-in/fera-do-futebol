@@ -518,7 +518,10 @@ fn no_topo_da_escalada_chute_sai_para_a_direcao_do_comando() {
         }
     }
     assert!(kicked, "cenario devia alcancar o topo e chutar");
-    assert!(kick_vx > 600.0, "chute no topo saiu com vx={kick_vx}");
+    assert!(
+        kick_vx > 200.0,
+        "chute no topo saiu para a frente, vx={kick_vx}"
+    );
     assert!(!override_seen, "assistencia sobrescreveu o chute explicito");
     assert!(
         world.ball().pos.x > 700.0 && world.ball().pos.y < 340.0,
