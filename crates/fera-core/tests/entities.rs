@@ -26,20 +26,24 @@ fn level() -> Level {
 }
 
 #[test]
-fn cone_nao_cai_conduzindo_so_com_chute() {
+fn tropecar_no_cone_tomba_e_freia_uma_unica_vez() {
+    // Decisao dela (2026-12-28, modelo Canabalt): tropecou correndo,
+    // o cone tomba e o freio de 0.35 acontece uma unica vez. Antes o
+    // cone ficava de pe e o freio reaplicava a cada tick dentro do
+    // raio: micro-tropecos continuos para atravessar um cone.
     let mut world = World::new(level());
-    let mut slowed = false;
     for _ in 0..120 * 2 {
         world.step(IntentState {
             move_x: 1.0,
             ..Default::default()
         });
-        if world.cones()[0].knocked && world.player().vel.x < 200.0 {
-            slowed = true;
-        }
     }
-    assert!(!world.cones()[0].knocked, "conduzindo nao derruba cone");
-    let _ = slowed;
+    assert!(world.cones()[0].knocked, "tropeco tomba o cone");
+    assert!(
+        world.player().pos.x > 700.0,
+        "pedro atravessa o cone sem micro-tropecos: x={}",
+        world.player().pos.x
+    );
     assert_eq!(world.hearts(), 3, "cone nao tira coracao");
 }
 
