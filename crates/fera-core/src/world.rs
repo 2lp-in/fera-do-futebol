@@ -830,6 +830,22 @@ impl World {
             }
         }
 
+        // Histerese de contato (sabatina de 2026-12-28): sem forca
+        // pressionando a capsula contra o chao, a penetracao em rampa
+        // oscila no nivel numerico e o grounded piscava tick a tick —
+        // o Pedro tremia subindo e a fisica alternava entre chao e ar.
+        // Quem estava no chao e nao esta se afastando de verdade (salto
+        // e wall-jump tem componente forte ao longo da normal) continua
+        // no chao, sem teleportar posicao nem reprojetar velocidade:
+        // so o estado se mantem, a colisao resolve o resto.
+        if !grounded && was_grounded {
+            let away = self.player.vel.dot(self.player.ground_normal);
+            if away <= 80.0 && self.ground_probe().is_some() {
+                grounded = true;
+                ground_normal = self.player.ground_normal;
+            }
+        }
+
         // Vertice concavo no chao preserva o modulo da velocidade ao longo
         // da nova tangente: sem isto, o fundo da rampa comeria o embalo.
         if grounded && was_grounded && self.wall_normal.is_none() {
@@ -882,6 +898,28 @@ impl World {
             return None;
         }
         Some((normal, PLAYER_RADIUS - dist))
+    }
+
+    /// Sonda curta da histerese de contato: ha chao a poucos pixels
+    /// sob os pes? Janela apertada de proposito — so cobre a oscilacao
+    /// numerica da penetracao, sem segurar quem saiu da borda da pista.
+    fn ground_probe(&self) -> Option<Vec2> {
+        let feet = self.player.pos;
+        for seg in &self.level.segments {
+            if seg.surface == Surface::OneWay {
+                continue;
+            }
+            let normal = seg.normal();
+            if normal.y >= GROUND_NORMAL_Y {
+                continue;
+            }
+            let closest = seg.closest_point(feet);
+            let drop = closest.y - feet.y;
+            if (-2.0..=8.0).contains(&drop) && (closest.x - feet.x).abs() <= 10.0 {
+                return Some(normal);
+            }
+        }
+        None
     }
 
     fn snap_to_ground(&self) -> Option<(Vec2, Vec2)> {
