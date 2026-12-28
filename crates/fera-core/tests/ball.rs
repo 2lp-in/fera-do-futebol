@@ -467,6 +467,8 @@ fn chapeu_so_dispara_longe_da_parede() {
 
 #[test]
 fn no_topo_da_escalada_chute_sai_para_a_direcao_do_comando() {
+    // Fase 7 (mutacao do diff, 2026-12-28): mutantes sobreviventes nas
+    // fronteiras do alcance/voleio registrados no laudo do ticket.
     // Sabatina 2026-12-28: no topo da parede, ou o chute saia para
     // cima (o automatico vertical vencia) ou o Pedro era jogado longe
     // da bola. Com direcao segurada, o chute no topo tem que sair
