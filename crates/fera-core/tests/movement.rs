@@ -202,3 +202,50 @@ fn cair_para_fora_da_pista_respawna_no_spawn() {
     assert!(respawned, "deveria respawnar ao cair fora da pista");
     assert!(world.player().pos.y < 600.0, "nao pode cair para sempre");
 }
+
+#[test]
+fn subir_rampa_mantem_contato_sem_tremer() {
+    // Regressao da sabatina de 2026-12-28: subindo a rampa, o estado
+    // grounded oscilava tick a tick (375 trocas numa subida) e o Pedro
+    // tremia. Contato em rampa tem que ser continuo.
+    let level = Level {
+        segments: vec![
+            seg(0.0, 560.0, 700.0, 560.0),
+            seg(700.0, 560.0, 1900.0, 0.0),
+            seg(1900.0, 0.0, 2600.0, 0.0),
+        ],
+        spawn: Vec2::new(100.0, 560.0),
+        ball_spawner: None,
+        checkpoint: None,
+        cones: Vec::new(),
+        defender: None,
+        kick_switch: None,
+        gate: None,
+        trophies: Vec::new(),
+        goal: None,
+    };
+    let mut world = World::new(level);
+    let mut toggles = 0;
+    let mut air_ticks = 0;
+    let mut slope_ticks = 0;
+    let mut prev_grounded = true;
+    for _ in 0..900 {
+        world.step(right());
+        let p = world.player();
+        if p.pos.x > 720.0 && p.pos.x < 1880.0 {
+            slope_ticks += 1;
+            if p.grounded != prev_grounded {
+                toggles += 1;
+            }
+            if !p.grounded {
+                air_ticks += 1;
+            }
+        }
+        prev_grounded = p.grounded;
+    }
+    assert!(
+        air_ticks <= slope_ticks / 100,
+        "ticks no ar na rampa: {air_ticks} de {slope_ticks}"
+    );
+    assert!(toggles <= 2, "trocas de grounded na rampa: {toggles}");
+}
