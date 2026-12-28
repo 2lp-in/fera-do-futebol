@@ -375,3 +375,68 @@ fn conducao_firme_nao_perde_a_bola_correndo() {
     }
     assert!(max_gap < 130.0, "bola nao foge conduzindo: gap {max_gap}");
 }
+
+#[test]
+fn chegar_rapido_na_parede_bola_nao_quica_de_volta() {
+    // Sabatina 2026-12-28: chegando embalado na descida, a bola batia
+    // na parede e quicava longe de volta, estragando o comeco da
+    // escalada. Com o Pedro vindo atras em direcao a parede, o quique
+    // tem que morrer no pe dela.
+    let level = Level::parse(
+        "spawn 60 300\nsegment 0 300 900 600 ground\nsegment 900 600 900 220 ground\nsegment 900 220 1600 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    let mut reached_wall = false;
+    let mut min_x_after: f32 = 900.0;
+    for _ in 0..120 * 6 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
+        let ball = world.ball();
+        if ball.pos.x > 855.0 {
+            reached_wall = true;
+        }
+        if reached_wall {
+            min_x_after = min_x_after.min(ball.pos.x);
+        }
+    }
+    assert!(reached_wall, "bola devia alcancar a parede");
+    assert!(
+        min_x_after > 760.0,
+        "bola quicou de volta ate {min_x_after}"
+    );
+}
+
+#[test]
+fn pular_perto_da_parede_nao_rebate_bola() {
+    // Sabatina 2026-12-28: pular correndo antes da parede disparava o
+    // chapeu automatico, a bola voava na parede e voltava para tras
+    // (replay: terminava em x=279, atras do ponto de partida). Perto
+    // da parede, automacao cede ao controle.
+    let level = Level::parse(
+        "spawn 430 600\nsegment -200 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    run(
+        &mut world,
+        IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        },
+        25,
+    );
+    world.step(IntentState {
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    run(&mut world, IntentState::default(), 130);
+    assert!(
+        world.ball().pos.x > 430.0,
+        "bola rebateu para tras: {}",
+        world.ball().pos.x
+    );
+}
