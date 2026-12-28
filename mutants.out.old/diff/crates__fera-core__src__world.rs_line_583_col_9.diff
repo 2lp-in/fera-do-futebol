@@ -1,0 +1,80 @@
+--- crates/fera-core/src/world.rs
++++ replace World::collide_ball with ()
+@@ -575,76 +575,17 @@
+             .map(|segment| segment.a.y.max(segment.b.y))
+             .fold(f32::MIN, f32::max);
+         if self.ball.pos.y > floor_y + 300.0 {
+             self.ball.state = BallState::Despawned;
+         }
+     }
+ 
+     fn collide_ball(&mut self) {
+-        let gate = if self.gate_open {
+-            None
+-        } else {
+-            self.level.gate
+-        };
+-        for segment in self.level.segments.iter().copied().chain(gate) {
+-            if segment.surface == Surface::OneWay && self.ball.vel.y < 0.0 {
+-                continue;
+-            }
+-            let closest = segment.closest_point(self.ball.pos);
+-            let delta = self.ball.pos - closest;
+-            let dist = delta.length();
+-            if dist < BALL_RADIUS && dist > f32::EPSILON {
+-                let normal = delta * (1.0 / dist);
+-                self.ball.pos = closest + normal * BALL_RADIUS;
+-                let vn = self.ball.vel.dot(normal);
+-                if vn < 0.0 {
+-                    let tangent = self.ball.vel - normal * vn;
+-                    // Pe de parede com o Pedro vindo atras (sabatina
+-                    // 2026-12-28): o quique morre na base em vez de
+-                    // devolver a bola longe, pra escalada comecar.
+-                    let player = self.player;
+-                    let approaching = normal.x.abs() > 0.7
+-                        && (self.ball.pos - player.pos).length() < 280.0
+-                        && (self.ball.pos.x - player.pos.x) * player.facing > 0.0
+-                        && player.vel.x * player.facing > -60.0;
+-                    let restitution = if approaching {
+-                        BALL_RESTITUTION * 0.25
+-                    } else {
+-                        BALL_RESTITUTION
+-                    };
+-                    let bounce = if vn.abs() > 90.0 {
+-                        -vn * restitution
+-                    } else {
+-                        0.0
+-                    };
+-                    // Atrito de rolamento: desaceleracao linear no chao.
+-                    let tangent = if normal.y < -0.5 {
+-                        let speed = tangent.length();
+-                        let friction = if self.ball.state == BallState::Kicked {
+-                            150.0
+-                        } else {
+-                            380.0
+-                        };
+-                        let slowed = (speed - friction * TICK_DT).max(0.0);
+-                        if speed > f32::EPSILON {
+-                            tangent * (slowed / speed)
+-                        } else {
+-                            tangent
+-                        }
+-                    } else {
+-                        tangent
+-                    };
+-                    self.ball.vel = tangent + normal * bounce;
+-                    if self.ball.state == BallState::Kicked && normal.y > -0.5 {
+-                        self.ball.state = BallState::Free;
+-                    }
+-                }
+-            }
+-        }
++        () /* ~ changed by cargo-mutants ~ */
+     }
+ 
+     fn ground_move(&mut self, intent: IntentState) {
+         let normal = self.player.ground_normal;
+         let tangent = Vec2::new(-normal.y, normal.x);
+         let mut speed = self.player.vel.dot(tangent);
+         // Gravidade tangencial: é daqui que vem o embalo em descida.
+         speed += Vec2::new(0.0, GRAVITY).dot(tangent) * TICK_DT;

@@ -16,3 +16,4 @@
 .DS_Store
 .antigravity/
 dist/
+mutants.out/

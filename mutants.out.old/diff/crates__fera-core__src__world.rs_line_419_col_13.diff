@@ -1,0 +1,21 @@
+--- crates/fera-core/src/world.rs
++++ replace && with || in World::update_ball
+@@ -411,17 +411,17 @@
+             return;
+         }
+         let feet = player.pos;
+         let near = (self.ball.pos - feet).length() < 96.0;
+         // Perto de parede, o chapeu automatico rebate a bola nela e ela
+         // volta (sabatina 2026-12-28): automacao cede ao controle, e
+         // quem leva a bola e o chute de escalada.
+         if near
+-            && self.events.contains(&Event::Jumped)
++            || /* ~ changed by cargo-mutants ~ */ self.events.contains(&Event::Jumped)
+             && !self.wall_within(feet, player.facing, 150.0)
+         {
+             self.ball.vel = Vec2::new(player.vel.x + player.facing * 130.0, -650.0);
+             self.ball.state = BallState::Free;
+             self.header_cooldown_ticks = 36;
+         }
+         // Subir a parede levando a bola: no quique e durante a escalada,
+         // Pedro chuta a bola para cima colada na parede, como quem sobe

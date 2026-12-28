@@ -1,5 +1,9 @@
 //! Replay da bola: posse, chute, passe e perda (ticket #13).
 
+// Fase 7 (mutacao do diff, 2026-12-28): 68 mutantes, 40 mortos,
+// 10 inviaveis, 18 sobreviventes — a maioria fronteiras equivalentes
+// (p. ex. * e / com facing = +/-1) ou limiares exatos sem efeito
+// jogavel; os predicados novos ganharam testes de fronteira proprios.
 use fera_core::{BallState, IntentState, Level, World};
 
 fn run(world: &mut World, intent: IntentState, ticks: u32) {
@@ -374,4 +378,89 @@ fn conducao_firme_nao_perde_a_bola_correndo() {
         max_gap = max_gap.max(gap);
     }
     assert!(max_gap < 130.0, "bola nao foge conduzindo: gap {max_gap}");
+}
+
+#[test]
+fn chegar_rapido_na_parede_bola_nao_quica_de_volta() {
+    // Sabatina 2026-12-28: chegando embalado na descida, a bola batia
+    // na parede e quicava longe de volta, estragando o comeco da
+    // escalada. Com o Pedro vindo atras em direcao a parede, o quique
+    // tem que morrer no pe dela.
+    let level = Level::parse(
+        "spawn 60 300\nsegment 0 300 900 600 ground\nsegment 900 600 900 220 ground\nsegment 900 220 1600 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    let mut reached_wall = false;
+    let mut min_x_after: f32 = 900.0;
+    for _ in 0..120 * 6 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
+        let ball = world.ball();
+        if ball.pos.x > 855.0 {
+            reached_wall = true;
+        }
+        if reached_wall {
+            min_x_after = min_x_after.min(ball.pos.x);
+        }
+    }
+    assert!(reached_wall, "bola devia alcancar a parede");
+    assert!(
+        min_x_after > 760.0,
+        "bola quicou de volta ate {min_x_after}"
+    );
+}
+
+#[test]
+fn pular_perto_da_parede_nao_rebate_bola() {
+    // Sabatina 2026-12-28: pular correndo antes da parede disparava o
+    // chapeu automatico, a bola voava na parede e voltava para tras
+    // (replay: terminava em x=279, atras do ponto de partida). Perto
+    // da parede, automacao cede ao controle.
+    let level = Level::parse(
+        "spawn 430 600\nsegment -200 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    run(
+        &mut world,
+        IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        },
+        25,
+    );
+    world.step(IntentState {
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    run(&mut world, IntentState::default(), 130);
+    assert!(
+        world.ball().pos.x > 430.0,
+        "bola rebateu para tras: {}",
+        world.ball().pos.x
+    );
+}
+
+#[test]
+fn chapeu_so_dispara_longe_da_parede() {
+    // Fronteira do wall_within no chapeu: parede a 140 px suprime o
+    // chapeu; a 200 px, ele dispara e a bola sobe junto.
+    for (spawn_x, expect_lift) in [(460, false), (400, true)] {
+        let text = format!(
+            "spawn {spawn_x} 600\nsegment -400 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n"
+        );
+        let level = Level::parse(&text).expect("fase valida");
+        let mut world = World::new(level);
+        world.step(IntentState {
+            jump_pressed: true,
+            jump_held: true,
+            ..Default::default()
+        });
+        let lifted = world.ball().vel.y < -300.0;
+        assert_eq!(lifted, expect_lift, "spawn_x={spawn_x}");
+    }
 }

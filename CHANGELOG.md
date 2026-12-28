@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **fix:** começo da escalada com a bola sem quique nem rebate (closes #59)
+- **fix:** contato estável na subida de rampa, sem tremida (closes #58)
 - **docs:** specs 000-004 e ADRs 001-004 corrigidos como fonte única do projeto
 - **feat:** bola com posse, chute e passe de carrinho (closes #13)
 - **feat:** bola livre com quique, coleta e BallSpawner (closes #14)

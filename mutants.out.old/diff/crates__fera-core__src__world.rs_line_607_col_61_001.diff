@@ -1,0 +1,21 @@
+--- crates/fera-core/src/world.rs
++++ replace * with / in World::collide_ball
+@@ -599,17 +599,17 @@
+                 if vn < 0.0 {
+                     let tangent = self.ball.vel - normal * vn;
+                     // Pe de parede com o Pedro vindo atras (sabatina
+                     // 2026-12-28): o quique morre na base em vez de
+                     // devolver a bola longe, pra escalada comecar.
+                     let player = self.player;
+                     let approaching = normal.x.abs() > 0.7
+                         && (self.ball.pos - player.pos).length() < 280.0
+-                        && (self.ball.pos.x - player.pos.x) * player.facing > 0.0
++                        && (self.ball.pos.x - player.pos.x) / /* ~ changed by cargo-mutants ~ */ player.facing > 0.0
+                         && player.vel.x * player.facing > -60.0;
+                     let restitution = if approaching {
+                         BALL_RESTITUTION * 0.25
+                     } else {
+                         BALL_RESTITUTION
+                     };
+                     let bounce = if vn.abs() > 90.0 {
+                         -vn * restitution
