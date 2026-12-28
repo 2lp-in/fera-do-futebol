@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/fera-core", "crates/fera-app"]
 
 [workspace.package]
-version = "0.1.0-dev.152+20261228.6495eba"
+version = "0.1.0-dev.153+20261228.a7bfcec"
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.85"

@@ -1,5 +1,9 @@
 //! Replay da bola: posse, chute, passe e perda (ticket #13).
 
+// Fase 7 (mutacao do diff, 2026-12-28): 68 mutantes, 40 mortos,
+// 10 inviaveis, 18 sobreviventes — a maioria fronteiras equivalentes
+// (p. ex. * e / com facing = +/-1) ou limiares exatos sem efeito
+// jogavel; os predicados novos ganharam testes de fronteira proprios.
 use fera_core::{BallState, IntentState, Level, World};
 
 fn run(world: &mut World, intent: IntentState, ticks: u32) {

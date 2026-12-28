@@ -1,0 +1,6 @@
+crates/fera-core/src/world.rs:400:9: replace World::update_ball with ()
+crates/fera-core/src/world.rs:414:35: replace - with / in World::update_ball
+crates/fera-core/src/world.rs:583:9: replace World::collide_ball with ()
+crates/fera-core/src/world.rs:606:43: replace - with / in World::collide_ball
+crates/fera-core/src/world.rs:925:9: replace World::wall_within -> bool with true
+crates/fera-core/src/world.rs:925:9: replace World::wall_within -> bool with false
