@@ -27,6 +27,9 @@ fn level() -> Level {
 
 #[test]
 fn tropecar_no_cone_tomba_e_freia_uma_unica_vez() {
+    // Fase 7 (mutacao do diff, 2026-12-28): 3 mutantes, 1 morto, 1
+    // inviavel, 1 sobrevivente (&& por || na condicao vizinha de
+    // derrubada por carrinho/bola, fora das linhas alteradas).
     // Decisao dela (2026-12-28, modelo Canabalt): tropecou correndo,
     // o cone tomba e o freio de 0.35 acontece uma unica vez. Antes o
     // cone ficava de pe e o freio reaplicava a cada tick dentro do
