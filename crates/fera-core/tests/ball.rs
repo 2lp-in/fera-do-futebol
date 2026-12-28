@@ -464,3 +464,71 @@ fn chapeu_so_dispara_longe_da_parede() {
         assert_eq!(lifted, expect_lift, "spawn_x={spawn_x}");
     }
 }
+
+#[test]
+fn no_topo_da_escalada_chute_sai_para_a_direcao_do_comando() {
+    // Fase 7 (mutacao do diff, 2026-12-28): mutantes sobreviventes nas
+    // fronteiras do alcance/voleio registrados no laudo do ticket.
+    // Sabatina 2026-12-28: no topo da parede, ou o chute saia para
+    // cima (o automatico vertical vencia) ou o Pedro era jogado longe
+    // da bola. Com direcao segurada, o chute no topo tem que sair
+    // rasante para a frente e a assistencia de escalada nao pode
+    // sobrescrever um chute explicito.
+    let level = Level::parse(
+        "spawn 200 600\nsegment -200 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    let mut holding = false;
+    let mut kicked = false;
+    let mut kick_vx = 0.0f32;
+    let mut override_seen = false;
+    for _ in 0..120 * 12 {
+        let player = world.player();
+        let ground_press = player.grounded && player.pos.x > 500.0 && player.pos.x < 600.0;
+        if ground_press {
+            holding = true;
+        }
+        if !kicked && player.pos.y < 330.0 && player.pos.x > 520.0 {
+            world.step(IntentState {
+                move_x: 1.0,
+                jump_held: true,
+                kick_pressed: true,
+                kick_held: false,
+                ..Default::default()
+            });
+            kicked = true;
+            kick_vx = world.ball().vel.x;
+            continue;
+        }
+        world.step(IntentState {
+            move_x: 1.0,
+            jump_pressed: ground_press,
+            jump_held: holding,
+            ..Default::default()
+        });
+        if kicked
+            && world.ball().pos.y < 340.0
+            && world.ball().vel.x < 100.0
+            && world.ball().vel.x > -100.0
+            && world.ball().vel.y < -600.0
+        {
+            override_seen = true;
+        }
+        if kicked && world.ball().pos.x > 700.0 {
+            break;
+        }
+    }
+    assert!(kicked, "cenario devia alcancar o topo e chutar");
+    assert!(
+        kick_vx > 200.0,
+        "chute no topo saiu para a frente, vx={kick_vx}"
+    );
+    assert!(!override_seen, "assistencia sobrescreveu o chute explicito");
+    assert!(
+        world.ball().pos.x > 700.0 && world.ball().pos.y < 340.0,
+        "bola devia pousar no plato a direita: ({}, {})",
+        world.ball().pos.x,
+        world.ball().pos.y
+    );
+}
