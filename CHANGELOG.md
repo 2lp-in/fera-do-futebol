@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **fix:** descer rampa correndo mantém a bola (closes #76)
 - **docs:** decisões da avaliação das referências no ADR-001 (closes #67)
 - **fix:** cone tomba ao tropeçar, penalidade uma única vez (closes #66)
 - **fix:** chute no topo da escalada sai na direção do comando (closes #60)
