@@ -856,7 +856,7 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
 mod tests {
     use super::{
         camera_target, chain_segments, intent_from_keys, merge_intents, press_edge,
-        screen_to_world, stick_intent, Keys,
+        screen_to_world, stick_intent, stumble_wobble, Keys,
     };
     use fera_core::Vec2;
 
@@ -946,4 +946,17 @@ mod tests {
         assert_eq!(segments.len(), 2);
         assert_eq!(segments[1].b, Vec2::new(200.0, 50.0));
     }
+}
+
+#[test]
+fn tropeco_bamboleia_e_amortece() {
+    // Sem tropeco, sem bamboleio.
+    assert_eq!(stumble_wobble(0, 0), 0.0);
+    // No comeco da recuperacao o bamboleio e forte; no fim, some.
+    let early = stumble_wobble(170, 10).abs();
+    let late = stumble_wobble(20, 10).abs();
+    assert!(early > 0.1, "bamboleio inicial fraco: {early}");
+    assert!(late < early, "bamboleio nao amortece: {late} vs {early}");
+    // E oscila: o sinal muda com o tick.
+    assert!(stumble_wobble(170, 0) * stumble_wobble(170, 4) < 0.0);
 }
