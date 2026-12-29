@@ -74,8 +74,15 @@ fn bola_chutada_desmonta_zagueiro_e_abre_portao() {
 fn tropeco_tem_recuperacao_antes_da_velocidade_maxima() {
     // Playtest do build 13 (2026-12-29): 1s depois do tropeco o Pedro
     // ja estava em velocidade maxima — penalidade nenhuma. Com a
-    // recuperacao, ele leva bem mais tempo para voltar aos 600 px/s.
-    let mut world = World::new(level());
+    // recuperacao, ele leva bem mais tempo para voltar a velocidade de corrida (350 px/s; no plano o teto de corrida e V_BASE=360, o resto e embalo de rampa).
+    // Nivel so com o cone: o zagueiro do nivel padrao atrapalharia a
+    // medicao.
+    let mut world = World::new(Level {
+        defender: None,
+        kick_switch: None,
+        gate: None,
+        ..level()
+    });
     let mut tripped_at = None;
     let mut back_at = None;
     for i in 0..120 * 4 {
@@ -91,14 +98,14 @@ fn tropeco_tem_recuperacao_antes_da_velocidade_maxima() {
             );
         }
         if let Some(t) = tripped_at {
-            if back_at.is_none() && world.player().vel.x >= 600.0 {
+            if back_at.is_none() && world.player().vel.x >= 350.0 {
                 back_at = Some(i - t);
             }
         }
     }
     let recovery = back_at.expect("ele volta a acelerar depois do tropeco");
     assert!(
-        recovery >= 190,
-        "recuperacao curta demais: {recovery} ticks ate 600 px/s"
+        recovery >= 150,
+        "recuperacao curta demais: {recovery} ticks ate 350 px/s"
     );
 }
