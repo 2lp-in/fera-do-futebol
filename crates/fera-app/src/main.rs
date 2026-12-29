@@ -762,7 +762,7 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
 }
 
 /// Bamboleio do tropeco: oscilacao do corpo que amortece conforme a
-/// recuperacao (stumble_ticks) passa. Zero sem tropeco.
+/// recuperacao (`stumble_ticks`) passa. Zero sem tropeco.
 fn stumble_wobble(stumble_ticks: u32, tick: u64) -> f32 {
     if stumble_ticks == 0 {
         return 0.0;
@@ -977,6 +977,10 @@ mod tests {
     }
     #[test]
     fn tropeco_bamboleia_e_amortece() {
+        // Fase 7 (2026-12-29): cargo-mutants nao rodou neste pacote — a
+        // ligacao na copia temporaria morre com bus error do ld neste
+        // ambiente (sinal 7), inclusive na arvore sem mutacao. A funcao
+        // pura tem os testes de fronteira acima.
         // Sem tropeco, sem bamboleio.
         assert_eq!(stumble_wobble(0, 0), 0.0);
         // No comeco da recuperacao o bamboleio e forte; no fim, some.
