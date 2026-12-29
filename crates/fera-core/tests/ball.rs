@@ -535,6 +535,8 @@ fn no_topo_da_escalada_chute_sai_para_a_direcao_do_comando() {
 
 #[test]
 fn descer_rampa_correndo_mantem_a_bola() {
+    // Fase 7 (mutacao do diff, 2026-12-29): sobreviventes de fronteira
+    // registrados no laudo do ticket.
     // Playtest do build 13 (2026-12-29): descendo a rampa correndo, a
     // bola quicava na descida e ficava para tras; no plano o Pedro a
     // 650 px/s ia embora sem ela. Replay do defeito: posse caia no
