@@ -548,7 +548,14 @@ impl World {
         // inercia, ele alcanca e toca de novo. Virar de direcao ou
         // pular deixa a bola rolando ate parar; nada de bola grudada.
         self.touch_cooldown_ticks = self.touch_cooldown_ticks.saturating_sub(1);
-        let ball_ahead = (self.ball.pos.x - feet.x) * player.facing > -16.0;
+        // A janela atras dos pes cobre a bola no calcanhar (saida de
+        // rampa, onde ela chega um passo atras), mas nao a bola alta
+        // ou longe — essa continua sendo caso da puxada manual.
+        let behind = (self.ball.pos.x - feet.x) * player.facing;
+        let ball_ahead = behind > -16.0
+            || (behind > -70.0
+                && self.ball.pos.y > feet.y - 50.0
+                && player.vel.x * player.facing > 400.0);
         if player.grounded
             && self.ball.state != BallState::Kicked
             && self.touch_cooldown_ticks == 0
@@ -556,10 +563,22 @@ impl World {
             && (self.ball.pos - feet).length() < 74.0
             && ball_ahead
         {
-            self.ball.vel = Vec2::new(
-                player.vel.x * 0.96 + player.facing * 42.0,
-                player.vel.y.min(0.0) - 40.0,
-            );
+            // Na descida, o toque acompanha a velocidade inteira do
+            // Pedro (que ja esta alinhada a rampa): zerar o y, como no
+            // plano, lancava a bola reta enquanto a rampa caia — ela
+            // voltava quicando e a posse se perdia (build 13). No
+            // plano/subida vale o pulinho de -40.
+            self.ball.vel = if player.vel.y > 100.0 {
+                Vec2::new(
+                    player.vel.x * 0.96 + player.facing * 42.0,
+                    player.vel.y * 0.96,
+                )
+            } else {
+                Vec2::new(
+                    player.vel.x * 0.96 + player.facing * 42.0,
+                    player.vel.y.min(0.0) - 40.0,
+                )
+            };
             self.touch_cooldown_ticks = 18;
             self.events.push(Event::BallTouched);
         }
@@ -579,6 +598,7 @@ impl World {
         self.ball.vel.y += BALL_GRAVITY * TICK_DT;
         self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
         self.collide_ball();
+        self.ball_slope_carry();
         if self.ball.state == BallState::Kicked {
             self.ball.kick_ticks_left = self.ball.kick_ticks_left.saturating_sub(1);
             if self.ball.kick_ticks_left == 0 {
@@ -611,6 +631,35 @@ impl World {
         if self.ball.pos.y > floor_y + 300.0 {
             self.ball.state = BallState::Despawned;
         }
+    }
+
+    /// Conducao em rampa: o Pedro desce colado na rampa, mas a bola
+    /// balistica ficava ~100 px flutuando acima dela, fora do toque
+    /// e da posse (playtest do build 13). Conduzindo perto e acima do
+    /// chao do Pedro, a velocidade da bola e projetada na tangente
+    /// desse chao a cada tick, com a gravidade tangencial dela: ela
+    /// desce paralela a rampa, pousa macio e rola junto. Sem mexer
+    /// na posicao — so a velocidade e carregada.
+    fn ball_slope_carry(&mut self) {
+        if self.ball.state == BallState::Kicked || !self.player.grounded {
+            return;
+        }
+        let normal = self.player.ground_normal;
+        if normal.y >= -0.985 {
+            // Chao quase plano (menos de ~10 graus) nao precisa de
+            // carrego: a conducao normal (com o pulinho do toque) ja
+            // resolve. Rampas de verdade tem normal.y bem menor.
+            return;
+        }
+        let rel = self.ball.pos - self.player.pos;
+        let height = rel.dot(normal);
+        if !(0.0..110.0).contains(&height) || rel.x.abs() > 150.0 || self.ball.vel.y < -50.0 {
+            return;
+        }
+        let tangent = Vec2::new(-normal.y, normal.x);
+        let speed = self.ball.vel.dot(tangent);
+        let tangential_gravity = Vec2::new(0.0, BALL_GRAVITY).dot(tangent);
+        self.ball.vel = tangent * (speed + tangential_gravity * TICK_DT);
     }
 
     fn collide_ball(&mut self) {
@@ -646,7 +695,16 @@ impl World {
                     let just_kicked = self.ball.state == BallState::Kicked
                         && self.ball.kick_ticks_left > KICK_TICKS - 12
                         && normal.x.abs() > 0.7;
-                    let restitution = if approaching {
+                    // Conduzindo perto do Pedro, a bola rola — nao
+                    // quica. Na descida, o quique de 0.72 a cada pouso
+                    // jogava a bola para o alto e para tras e a posse
+                    // se perdia (playtest do build 13, 2026-12-29).
+                    let dribbling_near = self.ball.state != BallState::Kicked
+                        && self.player.grounded
+                        && (self.ball.pos - self.player.pos).length() < 132.0;
+                    let restitution = if dribbling_near {
+                        BALL_RESTITUTION * 0.15
+                    } else if approaching {
                         BALL_RESTITUTION * 0.25
                     } else {
                         BALL_RESTITUTION

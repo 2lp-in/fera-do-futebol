@@ -532,3 +532,40 @@ fn no_topo_da_escalada_chute_sai_para_a_direcao_do_comando() {
         world.ball().pos.y
     );
 }
+
+#[test]
+fn descer_rampa_correndo_mantem_a_bola() {
+    // Fase 7 (mutacao do diff, 2026-12-29): sobreviventes de fronteira
+    // registrados no laudo do ticket.
+    // Playtest do build 13 (2026-12-29): descendo a rampa correndo, a
+    // bola quicava na descida e ficava para tras; no plano o Pedro a
+    // 650 px/s ia embora sem ela. Replay do defeito: posse caia no
+    // meio da descida e nao voltava.
+    let level = Level::parse(
+        "spawn 60 100\nsegment 0 100 300 100 ground\nsegment 300 100 1900 1000 ground\nsegment 1900 1000 3000 1000 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    let mut lost_ticks = 0u32;
+    for i in 0..470 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
+        if i > 120 && !world.has_ball() {
+            lost_ticks += 1;
+        }
+    }
+    assert!(
+        lost_ticks < 30,
+        "posse perdida por {lost_ticks} ticks na descida"
+    );
+    assert!(
+        world.has_ball(),
+        "terminou a descida sem a bola: pedro=({:.0},{:.0}) bola=({:.0},{:.0})",
+        world.player().pos.x,
+        world.player().pos.y,
+        world.ball().pos.x,
+        world.ball().pos.y
+    );
+}
