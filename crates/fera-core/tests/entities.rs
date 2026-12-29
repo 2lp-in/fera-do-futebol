@@ -72,6 +72,8 @@ fn bola_chutada_desmonta_zagueiro_e_abre_portao() {
 
 #[test]
 fn tropeco_tem_recuperacao_antes_da_velocidade_maxima() {
+    // Fase 7 (mutacao do diff, 2026-12-29): sobreviventes de fronteira
+    // registrados no laudo do ticket.
     // Playtest do build 13 (2026-12-29): 1s depois do tropeco o Pedro
     // ja estava em velocidade maxima — penalidade nenhuma. Com a
     // recuperacao, ele leva bem mais tempo para voltar a velocidade de corrida (350 px/s; no plano o teto de corrida e V_BASE=360, o resto e embalo de rampa).
