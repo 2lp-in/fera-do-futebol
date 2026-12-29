@@ -69,3 +69,36 @@ fn bola_chutada_desmonta_zagueiro_e_abre_portao() {
     assert!(!world.defender().alive, "bola desmonta zagueiro");
     assert!(world.gate_open(), "switch abre o portao");
 }
+
+#[test]
+fn tropeco_tem_recuperacao_antes_da_velocidade_maxima() {
+    // Playtest do build 13 (2026-12-29): 1s depois do tropeco o Pedro
+    // ja estava em velocidade maxima — penalidade nenhuma. Com a
+    // recuperacao, ele leva bem mais tempo para voltar aos 600 px/s.
+    let mut world = World::new(level());
+    let mut tripped_at = None;
+    let mut back_at = None;
+    for i in 0..120 * 4 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
+        if tripped_at.is_none() && world.cones()[0].knocked {
+            tripped_at = Some(i);
+            assert!(
+                world.player().stumble_ticks > 0,
+                "tropeco liga a recuperacao"
+            );
+        }
+        if let Some(t) = tripped_at {
+            if back_at.is_none() && world.player().vel.x >= 600.0 {
+                back_at = Some(i - t);
+            }
+        }
+    }
+    let recovery = back_at.expect("ele volta a acelerar depois do tropeco");
+    assert!(
+        recovery >= 190,
+        "recuperacao curta demais: {recovery} ticks ate 600 px/s"
+    );
+}
