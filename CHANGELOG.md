@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **feat:** animação de tropeço do Pedro (closes #75)
 - **fix:** penalidade de tropeço com tempo de recuperação (closes #74)
 - **fix:** descer rampa correndo mantém a bola (closes #76)
 - **docs:** decisões da avaliação das referências no ADR-001 (closes #67)
