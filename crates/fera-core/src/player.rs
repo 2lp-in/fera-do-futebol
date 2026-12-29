@@ -16,6 +16,9 @@ pub struct Player {
     pub ground_normal: Vec2,
     pub height: f32,
     pub sliding: bool,
+    /// Ticks restantes de recuperacao de tropeco (aceleracao e teto
+    /// reduzidos). O shell le este campo para animar o tropeco.
+    pub stumble_ticks: u32,
 }
 
 impl Player {
@@ -29,6 +32,7 @@ impl Player {
             ground_normal: Vec2::UP,
             height: PLAYER_HEIGHT,
             sliding: false,
+            stumble_ticks: 0,
         }
     }
 

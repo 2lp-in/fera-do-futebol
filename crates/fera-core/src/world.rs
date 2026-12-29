@@ -247,6 +247,7 @@ impl World {
         }
 
         self.invulnerable_ticks = self.invulnerable_ticks.saturating_sub(1);
+        self.player.stumble_ticks = self.player.stumble_ticks.saturating_sub(1);
         self.flip_ticks = self.flip_ticks.saturating_sub(1);
         self.header_cooldown_ticks = self.header_cooldown_ticks.saturating_sub(1);
         if let Some(checkpoint) = self.level.checkpoint {
@@ -350,8 +351,11 @@ impl World {
             } else if player_hit && !ball_hit {
                 // Tropeco (modelo Canabalt, decisao dela de 2026-12-28):
                 // freia uma unica vez e o cone tomba — penalidade nao
-                // pode ser permanente nem reaplicar a cada tick.
+                // pode ser permanente nem reaplicar a cada tick. A
+                // penalidade de verdade e o tempo de recuperacao
+                // (build 13: em 1s ele ja estava em vmax de novo).
                 self.player.vel = self.player.vel * 0.35;
+                self.player.stumble_ticks = 180;
                 cone.knocked = true;
                 self.events.push(Event::ConeKnocked);
             }
@@ -750,23 +754,32 @@ impl World {
         speed += Vec2::new(0.0, GRAVITY).dot(tangent) * TICK_DT;
 
         let dir = intent.move_x;
+        // Recuperacao de tropeco: aceleracao fraca e teto baixo ate
+        // passar — a penalidade e o tempo, nao so o freio instantaneo.
+        let stumbling = self.player.stumble_ticks > 0;
+        let accel = if stumbling {
+            RUN_ACCEL * 0.3
+        } else {
+            RUN_ACCEL
+        };
+        let v_cap = if stumbling { 330.0 } else { V_BASE };
         if self.player.sliding {
             let friction = SLIDE_FRICTION * TICK_DT;
             if speed.abs() > friction {
                 speed -= speed.signum() * friction;
             }
-            if dir.abs() > 0.1 && speed * dir.signum() < V_BASE {
-                speed += dir.signum() * RUN_ACCEL * 0.5 * TICK_DT;
+            if dir.abs() > 0.1 && speed * dir.signum() < v_cap {
+                speed += dir.signum() * accel * 0.5 * TICK_DT;
             }
         } else if dir.abs() > 0.1 {
             let sign = dir.signum();
             if speed * sign < 0.0 {
                 speed += sign * BRAKE_ACCEL * TICK_DT;
-            } else if speed * sign < V_BASE {
-                speed = (speed + sign * RUN_ACCEL * TICK_DT * dir.abs())
-                    .clamp(-V_BASE.max(speed.abs()), V_BASE.max(speed.abs()));
-                if speed * sign > V_BASE && speed.abs() <= V_BASE + RUN_ACCEL * TICK_DT {
-                    speed = sign * V_BASE;
+            } else if speed * sign < v_cap {
+                speed = (speed + sign * accel * TICK_DT * dir.abs())
+                    .clamp(-v_cap.max(speed.abs()), v_cap.max(speed.abs()));
+                if speed * sign > v_cap && speed.abs() <= v_cap + accel * TICK_DT {
+                    speed = sign * v_cap;
                 }
             }
             // Acima de v_base com input a favor: embalo se mantém, sem somar.
