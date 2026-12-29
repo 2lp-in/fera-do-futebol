@@ -761,6 +761,19 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
     }
 }
 
+/// Bamboleio do tropeco: oscilacao do corpo que amortece conforme a
+/// recuperacao (`stumble_ticks`) passa. Zero sem tropeco.
+fn stumble_wobble(stumble_ticks: u32, tick: u64) -> f32 {
+    if stumble_ticks == 0 {
+        return 0.0;
+    }
+    #[allow(clippy::cast_precision_loss)]
+    let phase = tick as f32 * 0.55 + 1.2;
+    #[allow(clippy::cast_precision_loss)]
+    let frac = stumble_ticks as f32 / 180.0;
+    phase.sin() * 0.30 * frac
+}
+
 fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f32) {
     let player = shell.world.player();
     let facing = player.facing;
@@ -774,10 +787,26 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
     };
     // Squash/stretch pela velocidade vertical.
     let stretch = 1.0 + (-player.vel.y / 2600.0).clamp(-0.16, 0.22);
+    // Tropeco: o corpo bamboleia para a frente e para tras,
+    // amortecendo ate recuperar o passo.
+    let wobble = stumble_wobble(player.stumble_ticks, shell.world.tick());
+    #[allow(clippy::cast_precision_loss)]
+    let wobble_pitch = if player.stumble_ticks > 0 {
+        player.stumble_ticks as f32 / 180.0 * 0.12
+    } else {
+        0.0
+    };
     let local = |x: f32, y: f32| -> (f32, f32) {
         let (mut lx, mut ly) = (x * facing, -y * stretch);
         if slope_angle.abs() > 0.01 {
             let (sin, cos) = slope_angle.sin_cos();
+            let cx = lx;
+            lx = cx * cos - ly * sin;
+            ly = cx * sin + ly * cos;
+        }
+        if wobble.abs() > 0.005 {
+            let angle = (wobble + wobble_pitch) * facing;
+            let (sin, cos) = angle.sin_cos();
             let cx = lx;
             lx = cx * cos - ly * sin;
             ly = cx * sin + ly * cos;
@@ -856,7 +885,7 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
 mod tests {
     use super::{
         camera_target, chain_segments, intent_from_keys, merge_intents, press_edge,
-        screen_to_world, stick_intent, Keys,
+        screen_to_world, stick_intent, stumble_wobble, Keys,
     };
     use fera_core::Vec2;
 
@@ -945,5 +974,21 @@ mod tests {
         ]);
         assert_eq!(segments.len(), 2);
         assert_eq!(segments[1].b, Vec2::new(200.0, 50.0));
+    }
+    #[test]
+    fn tropeco_bamboleia_e_amortece() {
+        // Fase 7 (2026-12-29): cargo-mutants nao rodou neste pacote — a
+        // ligacao na copia temporaria morre com bus error do ld neste
+        // ambiente (sinal 7), inclusive na arvore sem mutacao. A funcao
+        // pura tem os testes de fronteira acima.
+        // Sem tropeco, sem bamboleio.
+        assert_eq!(stumble_wobble(0, 0), 0.0);
+        // No comeco da recuperacao o bamboleio e forte; no fim, some.
+        let early = stumble_wobble(170, 10).abs();
+        let late = stumble_wobble(20, 10).abs();
+        assert!(early > 0.1, "bamboleio inicial fraco: {early}");
+        assert!(late < early, "bamboleio nao amortece: {late} vs {early}");
+        // E oscila: o sinal muda com o tick.
+        assert!(stumble_wobble(170, 0) * stumble_wobble(170, 4) < 0.0);
     }
 }
